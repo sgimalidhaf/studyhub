@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="StudyHub helps students organize assignments, set goals, and focus with a study timer.">
+  <title>StudyHub — Your study space</title>
+  <style>
+    :root { --bg:#f5f6fb; --card:#fff; --ink:#20243a; --muted:#747b91; --primary:#6558d3; --soft:#eeecff; --line:#e8eaf2; --green:#16865b; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--ink); }
+    header { background:linear-gradient(120deg,#5548c7,#8376ed); color:white; padding:28px max(22px,calc((100% - 1080px)/2)); }
+    .brand { font-size:14px; font-weight:800; letter-spacing:1.5px; opacity:.9; }
+    header h1 { margin:16px 0 6px; font-size:clamp(28px,5vw,42px); }
+    header p { margin:0; opacity:.88; }
+    main { max-width:1080px; margin:24px auto; padding:0 18px 40px; }
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:18px; }
+    .stat,.panel { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; box-shadow:0 5px 18px #28305a08; }
+    .stat span { color:var(--muted); font-size:13px; }
+    .stat strong { display:block; font-size:27px; margin-top:6px; }
+    .layout { display:grid; grid-template-columns:1.35fr .9fr; gap:16px; align-items:start; }
+    .panel { margin-bottom:16px; }
+    h2 { font-size:18px; margin:0 0 14px; }
+    .form-row { display:flex; gap:8px; }
+    input,select,button { font:inherit; }
+    input,select { min-width:0; width:100%; border:1px solid var(--line); border-radius:10px; padding:11px 12px; background:white; color:var(--ink); }
+    button { border:0; border-radius:10px; padding:11px 14px; background:var(--primary); color:white; font-weight:700; cursor:pointer; }
+    button:hover { filter:brightness(.96); }
+    button.secondary { background:var(--soft); color:var(--primary); }
+    .task-list { list-style:none; padding:0; margin:14px 0 0; }
+    .task { display:flex; align-items:center; gap:10px; padding:12px 0; border-top:1px solid var(--line); }
+    .task input { width:18px; height:18px; accent-color:var(--primary); }
+    .task .task-name { flex:1; overflow-wrap:anywhere; }
+    .task.done .task-name { color:var(--muted); text-decoration:line-through; }
+    .tag { font-size:11px; color:var(--primary); background:var(--soft); border-radius:20px; padding:4px 8px; }
+    .delete { padding:6px 9px; background:#fff0f0; color:#bd4545; }
+    .empty { color:var(--muted); font-size:14px; padding:12px 0 2px; }
+    .timer { text-align:center; }
+    .clock { font-size:48px; font-weight:800; letter-spacing:1px; margin:8px 0 14px; }
+    .timer-actions { display:flex; justify-content:center; gap:8px; }
+    .goal-row { display:flex; gap:8px; }
+    .progress { height:9px; border-radius:10px; background:#eeeff5; overflow:hidden; margin:12px 0 6px; }
+    .bar { height:100%; width:0; background:var(--green); transition:width .2s; }
+    .small { color:var(--muted); font-size:12px; }
+    footer { text-align:center; color:var(--muted); font-size:12px; padding:12px; }
+    @media(max-width:720px) { .layout { grid-template-columns:1fr; } .stats { gap:8px; } .stat { padding:13px; } .stat strong { font-size:22px; } .form-row { flex-wrap:wrap; } .form-row button { width:100%; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">STUDYHUB</div>
+    <h1>Your study space.</h1>
+    <p>One place to organize tasks, focus, and make progress.</p>
+  </header>
+  <main>
+    <section class="stats" aria-label="Study overview">
+      <div class="stat"><span>Tasks added</span><strong id="total">0</strong></div>
+      <div class="stat"><span>Completed</span><strong id="completed">0</strong></div>
+      <div class="stat"><span>Still to do</span><strong id="remaining">0</strong></div>
+    </section>
+    <div class="layout">
+      <section>
+        <div class="panel">
+          <h2>My assignments</h2>
+          <form id="taskForm" class="form-row">
+            <input id="taskInput" maxlength="90" placeholder="e.g. Finish biology homework" aria-label="New assignment" required>
+            <select id="subject" aria-label="Subject" style="max-width:145px">
+              <option>General</option><option>Math</option><option>Science</option><option>English</option><option>History</option><option>Other</option>
+            </select>
+            <button type="submit">Add task</button>
+          </form>
+          <ul id="taskList" class="task-list"></ul>
+          <p id="empty" class="empty">No assignments yet. Add your first task above!</p>
+        </div>
+        <div class="panel">
+          <h2>Daily goal</h2>
+          <div class="goal-row">
+            <input id="goalInput" type="number" min="1" max="30" value="3" aria-label="Daily completed task goal">
+            <button id="saveGoal" class="secondary" type="button">Set goal</button>
+          </div>
+          <div class="progress"><div class="bar" id="goalBar"></div></div>
+          <div class="small" id="goalText">0 of 3 tasks completed today</div>
+        </div>
+      </section>
+      <aside>
+        <div class="panel timer">
+          <h2>Focus timer</h2>
+          <div class="small">A 25-minute focus session</div>
+          <div class="clock" id="clock" aria-live="polite">25:00</div>
+          <div class="timer-actions">
+            <button id="start">Start</button>
+            <button id="reset" class="secondary">Reset</button>
+          </div>
+          <p class="small">Tip: Pick one task and give it your full attention.</p>
+        </div>
+        <div class="panel">
+          <h2>A little reminder</h2>
+          <p style="line-height:1.6;margin:0">Progress matters more than perfection. Break big assignments into small steps, and take a short break when you need one.</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <footer>StudyHub · Your tasks are saved in this browser on this device.</footer>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let tasks = JSON.parse(localStorage.getItem('studyhub-tasks') || '[]');
+  let goal = Number(localStorage.getItem('studyhub-goal') || 3);
+  let seconds = 25 * 60, timerId = null;
+
+  function save() { localStorage.setItem('studyhub-tasks', JSON.stringify(tasks)); }
+  function render() {
+    $('taskList').innerHTML = '';
+    $('empty').hidden = tasks.length > 0;
+    tasks.forEach(task => {
+      const li = document.createElement('li');
+      li.className = 'task' + (task.done ? ' done' : '');
+      const check = document.createElement('input');
+      check.type = 'checkbox'; check.checked = task.done; check.setAttribute('aria-label', 'Mark task complete');
+      check.addEventListener('change', () => { task.done = check.checked; save(); render(); });
+      const name = document.createElement('span'); name.className = 'task-name'; name.textContent = task.name;
+      const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = task.subject;
+      const del = document.createElement('button'); del.className = 'delete'; del.type = 'button'; del.textContent = 'Delete'; del.setAttribute('aria-label', 'Delete ' + task.name);
+      del.addEventListener('click', () => { tasks = tasks.filter(t => t.id !== task.id); save(); render(); });
+      li.append(check, name, tag, del); $('taskList').append(li);
+    });
+    const done = tasks.filter(t => t.done).length;
+    $('total').textContent = tasks.length; $('completed').textContent = done; $('remaining').textContent = tasks.length - done;
+    $('goalInput').value = goal;
+    $('goalBar').style.width = Math.min(100, done / goal * 100) + '%';
+    $('goalText').textContent = `${done} of ${goal} tasks completed`;
+  }
+  $('taskForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('taskInput').value.trim(); if (!name) return;
+    tasks.unshift({ id: Date.now(), name, subject: $('subject').value, done: false });
+    save(); $('taskInput').value = ''; render(); $('taskInput').focus();
+  });
+  $('saveGoal').addEventListener('click', () => {
+    const value = Math.floor(Number($('goalInput').value));
+    if (value < 1 || value > 30) { alert('Choose a goal between 1 and 30.'); return; }
+    goal = value; localStorage.setItem('studyhub-goal', goal); render();
+  });
+  function showTime() {
+    $('clock').textContent = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+  }
+  $('start').addEventListener('click', () => {
+    if (timerId) { clearInterval(timerId); timerId = null; $('start').textContent = 'Resume'; return; }
+    $('start').textContent = 'Pause';
+    timerId = setInterval(() => {
+      seconds--; showTime();
+      if (seconds <= 0) { clearInterval(timerId); timerId = null; $('start').textContent = 'Start again'; alert('Focus session complete. Great work!'); }
+    }, 1000);
+  });
+  $('reset').addEventListener('click', () => {
+    clearInterval(timerId); timerId = null; seconds = 25 * 60; $('start').textContent = 'Start'; showTime();
+  });
+  render(); showTime();
+</script>
+</body>
+</html>
